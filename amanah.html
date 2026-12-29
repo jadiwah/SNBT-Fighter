@@ -44,6 +44,7 @@ const DAYS=[["2026-12-29","Selasa, 29 Des",["to1","d1"]],
 ["2026-12-30","Rabu, 30 Des",[...r("d",2,4),...r("k",1,4),...r("m",1,4)]],
 ["2026-12-31","Kamis, 31 Des",[...r("d",5,7),...r("k",5,7),...r("m",5,7),"n1"]],
 ["2027-01-01","Jumat, 1 Jan",[...r("d",8,10),...r("k",8,10),...r("m",8,10),"n2"]]];
+const JAM=["20.00–20.50 Try Out · 21.00–21.40 Diskusi 1","04.30–06.30 Diskusi · 08.00–10.00 Kuis · 13.00–15.00 Mandiri","04.30–06.30 Diskusi · 08.00–10.00 Kuis · 13.00–15.00 Mandiri · 15.30–16.15 Nataru 1","04.30–06.30 Diskusi · 08.00–10.00 Kuis · 13.00–15.00 Mandiri · 15.30–16.15 Nataru 2"];
 const Q={t:20,d:15,k:10,m:10,n:15};
 const NAME={t:"Try Out",d:"Diskusi set ",k:"Kuis set ",m:"Mandiri set ",n:"Nataru set "};
 const label=k=>k==="to1"?"Try Out":NAME[k[0]]+k.slice(1);
@@ -70,7 +71,7 @@ function render(){
     const tag=date===now?" · Hari ini":date<now&&c<keys.length?" · Terlewat":"";
     h.append(el("h2","",title+tag),el("p","",dg+"/"+dq+" soal"));
     const bar=el("div","bar"),fill=el("i");fill.style.width=dg/dq*100+"%";bar.append(fill);
-    s.append(h,bar,grid.children.length?grid:el("p","",filter==="Belum"?"Semua sudah selesai.":"Belum ada yang selesai."));box.append(s);
+    s.append(h,el("p","",JAM[DAYS.findIndex(d=>d[0]===date)]),bar,grid.children.length?grid:el("p","",filter==="Belum"?"Semua sudah selesai.":"Belum ada yang selesai."));box.append(s);
   }
   $("pct").textContent=Math.floor(got/tot*100)+"%";$("allbar").style.width=got/tot*100+"%";
   $("sum").textContent=got+" dari "+tot+" soal · "+(sets-setd)+" tugas belum selesai";
