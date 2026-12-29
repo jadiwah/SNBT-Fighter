@@ -1,0 +1,104 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Cek tugas liburan</title>
+<meta name="claude:search" content="Checklist interaktif soal penalaran matematika: Try Out, set diskusi, kuis, mandiri, dan Nataru. Ketuk bulatan seperti lembar jawaban untuk menandai selesai dan lihat progres.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Satu kolom: ringkasan progres, lalu bulatan ala lembar jawaban per jenis tugas */
+:root{--bg:#f4f7f8;--card:#fff;--fg:#14262e;--mut:#54707a;--line:#cfdcdf;--ink:#0f766e;--on:#fff;--disp:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e191d;--card:#152429;--fg:#e4eff1;--mut:#93adb5;--line:#2c434a;--ink:#4fd1c0;--on:#08201d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e191d;--card:#152429;--fg:#e4eff1;--mut:#93adb5;--line:#2c434a;--ink:#4fd1c0;--on:#08201d;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px}
+main{max-width:640px;margin:auto;display:grid;gap:16px}
+h1,h2{font-family:var(--disp);margin:0;line-height:1.2}
+h1{font-size:28px}h2{font-size:18px}
+p{margin:0;color:var(--mut)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;min-width:0}
+section.today{border:2px solid var(--ink)}
+.big{font:700 40px/1 var(--disp);font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);width:0;transition:width .25s}
+.head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+button{font:600 15px var(--body);color:var(--fg);background:transparent;border:2px solid var(--line);cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.b{aspect-ratio:1;width:100%;max-width:56px;justify-self:center;border-radius:50%;font-variant-numeric:tabular-nums}
+.b[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.filters{display:flex;gap:8px;flex-wrap:wrap}.filters button{border-radius:99px;padding:6px 16px}
+.filters button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<main>
+<header><h1>Cek tugas liburan</h1><p>Ketuk bulatan untuk menandai selesai. TO = Try Out, D = diskusi, K = kuis, M = mandiri, N = Nataru.</p></header>
+<section>
+  <div class="head"><span class="big" id="pct">0%</span><p id="sum"></p></div>
+  <div class="bar"><i id="allbar"></i></div>
+  <p id="next"></p>
+  <p id="status" role="status">Memuat progres…</p>
+</section>
+<div class="filters" id="filters"></div>
+<div id="groups" style="display:grid;gap:16px"></div>
+</main>
+<script>
+const r=(p,a,b)=>Array.from({length:b-a+1},(_,i)=>p+(a+i));
+const DAYS=[["2026-12-29","Selasa, 29 Des",["to1","d1"]],
+["2026-12-30","Rabu, 30 Des",[...r("d",2,4),...r("k",1,4),...r("m",1,4)]],
+["2026-12-31","Kamis, 31 Des",[...r("d",5,7),...r("k",5,7),...r("m",5,7),"n1"]],
+["2027-01-01","Jumat, 1 Jan",[...r("d",8,10),...r("k",8,10),...r("m",8,10),"n2"]]];
+const Q={t:20,d:15,k:10,m:10,n:15};
+const NAME={t:"Try Out",d:"Diskusi set ",k:"Kuis set ",m:"Mandiri set ",n:"Nataru set "};
+const label=k=>k==="to1"?"Try Out":NAME[k[0]]+k.slice(1);
+const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
+const $=id=>document.getElementById(id);
+let done={},filter="Semua",doc=null,busy=false,dirty=false,ready=false;
+const KEY="cek-tugas";
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+function render(){
+  const f=document.activeElement&&document.activeElement.id;
+  let tot=0,got=0,sets=0,setd=0,next="";const box=$("groups");box.textContent="";
+  const now=today();
+  for(const [date,title,keys] of DAYS){
+    let c=0,dq=0,dg=0;const grid=el("div","grid");
+    for(const k of keys){
+      const v=!!done[k],q=Q[k[0]];dq+=q;if(v){c++;dg+=q}else if(!next)next=label(k)+" ("+q+" soal)";
+      if(filter==="Belum"&&v||filter==="Selesai"&&!v)continue;
+      const b=el("button","b",k==="to1"?"TO":k.toUpperCase());b.id=k;b.disabled=!ready;
+      b.setAttribute("aria-pressed",v);b.setAttribute("aria-label",label(k)+(v?", selesai":", belum selesai"));
+      b.onclick=()=>{done[k]=!done[k];render();save()};grid.append(b);
+    }
+    tot+=dq;got+=dg;sets+=keys.length;setd+=c;
+    const s=el("section",date===now?"today":""),h=el("div","head");
+    const tag=date===now?" · Hari ini":date<now&&c<keys.length?" · Terlewat":"";
+    h.append(el("h2","",title+tag),el("p","",dg+"/"+dq+" soal"));
+    const bar=el("div","bar"),fill=el("i");fill.style.width=dg/dq*100+"%";bar.append(fill);
+    s.append(h,bar,grid.children.length?grid:el("p","",filter==="Belum"?"Semua sudah selesai.":"Belum ada yang selesai."));box.append(s);
+  }
+  $("pct").textContent=Math.floor(got/tot*100)+"%";$("allbar").style.width=got/tot*100+"%";
+  $("sum").textContent=got+" dari "+tot+" soal · "+(sets-setd)+" tugas belum selesai";
+  $("next").textContent=next?"Berikutnya: "+next:"Semua tugas selesai.";
+  [...$("filters").children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===filter));
+  if(f&&$(f))$(f).focus();
+}
+["Semua","Belum","Selesai"].forEach(t=>{const b=el("button","",t);b.id="f"+t;b.onclick=()=>{filter=t;render()};$("filters").append(b)});
+function local(){try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}}
+async function save(){
+  local();if(!doc){$("status").textContent="Tersimpan di perangkat ini saja.";return}
+  dirty=true;if(busy)return;busy=true;$("status").textContent="Menyimpan…";
+  try{while(dirty){dirty=false;await doc.set({done:{...done}})}$("status").textContent="Progres tersimpan."}
+  catch(e){$("status").textContent="Gagal menyimpan ke akun. Tersimpan di perangkat ini; ketuk lagi nanti."}
+  busy=false;
+}
+async function start(){
+  render();
+  try{done=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+  try{
+    const c=window.claude;const db=c&&await c.use("db"),user=c&&await c.use("user");
+    const uid=db&&user&&await user.id();
+    if(uid){const d=db.doc("data/users/"+uid+"/progress/state");const s=await d.get();
+      const data=s&&(typeof s.data==="function"?s.data():s.data);if(data&&data.done)done={...data.done};doc=d}
+  }catch(e){}
+  ready=true;$("status").textContent=doc?"Progres tersimpan di akunmu.":"Tersimpan di perangkat ini saja.";render();
+}
+start();
+</script>
+
+</body></html>
